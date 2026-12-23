@@ -1,0 +1,22 @@
+# Builds
+.build/
+dist/
+*.dmg
+*.zip
+*.app
+
+# Journal entries, wherever a test journal ends up
+[Jj]ournal/
+*-journal/
+[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*.md
+questions-backup.md
+
+# Private settings and signing keys
+local.env
+*.env
+*.key
+*.pem
+*.p12
+
+.DS_Store
+.claude/
