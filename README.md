@@ -16,10 +16,10 @@ You need a Mac with macOS 13 (Ventura) or later. Intel and Apple silicon both wo
 
 1. Download the `.dmg` file from the [latest release](https://github.com/andrewengland19/sonder/releases/latest).
 2. Open it and drag **Sonder** to **Applications**.
-3. Open Sonder. Your Mac will say it can't verify the app, because Sonder isn't registered with Apple. Close that message.
+3. Open Sonder. Your Mac will say it can't verify the app, because Sonder isn't registered with Apple. Click **Done** or **Cancel**, not **Move to Trash**.
 4. Go to **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
 
-You only do steps 3 and 4 once. A short tour starts the first time the app opens.
+You only do steps 3 and 4 once. A short tour starts the first time the app opens. The download also includes a one-page [Start Here](docs/Start%20Here.pdf) guide.
 
 ## Using it
 

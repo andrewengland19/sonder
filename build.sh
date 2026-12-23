@@ -11,7 +11,7 @@ VERSION="${VERSION:-1.0}"
 OUT="${OUT:-dist}"
 PROJECT_PAGE="https://github.com/andrewengland19/sonder"
 UPDATE_FEED="${UPDATE_FEED:-$PROJECT_PAGE/releases/latest/download/update.json}"
-UPDATE_PUBLIC_KEY="${UPDATE_PUBLIC_KEY:-}"
+UPDATE_PUBLIC_KEY="${UPDATE_PUBLIC_KEY:-Sq/icBsdUuxmCKjauU9HqUlOYEpFQpm9vdVbgZEDjls=}"
 FEEDBACK_EMAIL=""
 if [ -z "${PUBLIC:-}" ] && [ -f local.env ]; then source ./local.env; fi
 

@@ -13,6 +13,8 @@ Sonder is a native macOS app for people who find a blank page hard. Many of them
 | Scan for private details before committing | `tools/check-private.sh` |
 | Rebuild the icon after changing `Resources/logo.png` | `swift tools/icon.swift` |
 
+`tools/release.sh` and `tools/sign-update.swift` publish releases. Only the maintainer can run them, because they need the signing key.
+
 Run the app on a throwaway journal, never a real one:
 
 ```bash
