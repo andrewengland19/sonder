@@ -9,7 +9,7 @@ struct WalkthroughStep {
     var text: String
 
     static let all = [
-        WalkthroughStep(title: "Welcome to Evening Journal",
+        WalkthroughStep(title: "Welcome to Sonder",
             text: "It asks you three questions a night, with a short follow-up or two. Your answers become the entry. There's nothing else to write, and any question can be skipped."),
         WalkthroughStep(target: .answer, title: "Answer in your own words",
             text: "Type as much or as little as you like. Some questions also have choices to click. One word is a perfectly good answer."),
@@ -22,7 +22,7 @@ struct WalkthroughStep {
         WalkthroughStep(target: .date, title: "Look back",
             text: "The arrows step through earlier entries. Click the date to see them all in a list."),
         WalkthroughStep(title: "Everything saves by itself",
-            text: "You can close the window at any time and pick up where you left off. Each day is an ordinary text file in your journal folder. File > Open Journal Folder shows you where.\n\nTo see this again, edit your questions, change the voice or send feedback, open the Evening Journal menu at the top left of your screen."),
+            text: "You can close the window at any time and pick up where you left off. Each day is an ordinary text file in your journal folder. File > Open Journal Folder shows you where.\n\nTo see this again, edit your questions, change the voice or send feedback, open the Sonder menu at the top left of your screen."),
     ]
 }
 

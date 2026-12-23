@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "EveningJournal",
+    name: "Sonder",
     platforms: [.macOS(.v13)],
     targets: [
         .target(name: "JournalCore"),
-        .executableTarget(name: "EveningJournal", dependencies: ["JournalCore"]),
+        .executableTarget(name: "Sonder", dependencies: ["JournalCore"]),
         .testTarget(name: "JournalCoreTests", dependencies: ["JournalCore"]),
     ]
 )

@@ -17,11 +17,11 @@ enum Feedback {
     static let details: String = {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let mac = ProcessInfo.processInfo.operatingSystemVersion
-        return "Evening Journal \(version), macOS \(mac.majorVersion).\(mac.minorVersion).\(mac.patchVersion)"
+        return "Sonder \(version), macOS \(mac.majorVersion).\(mac.minorVersion).\(mac.patchVersion)"
     }()
 
     static func link(kind: String, message: String) -> URL? {
-        let subject = "Evening Journal: \(kind)"
+        let subject = "Sonder: \(kind)"
         let body = "\(message)\n\n\(details)"
         var parts: URLComponents?
         if let address {

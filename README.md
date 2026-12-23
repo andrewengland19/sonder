@@ -1,57 +1,94 @@
-# Evening Journal
+<p align="center"><img src="Resources/logo.png" width="140" alt="Sonder logo: an open book"></p>
+
+# Sonder
 
 A small Mac app that interviews you each evening and saves your answers as a journal entry.
 
 It asks three questions a night, with a short follow-up or two. Answer by clicking, typing or talking. Questions rotate, so one doesn't come back until the rest of its group has been used.
 
-- **Your files, on your Mac.** Each day is a plain Markdown file in `iCloud Drive/Journal` (or `Documents/Journal` if iCloud Drive is off). There is no account and no tracking.
-- **Your questions.** Change them in **Evening Journal > Edit Question List**.
-- **Nothing to lose.** Entries save as you write. If a file was changed somewhere else, the app starts a new one instead of overwriting it.
+*Sonder* is the realization that everyone you pass is living a life as full as your own.
 
-Works on Intel and Apple silicon Macs with macOS 13 or later.
+**[Install it](#install)** · **[Suggest something](#suggestions-and-problems)** · **[Work on the code](#work-on-the-code)**
 
-## What leaves your Mac
+## Install
 
-- **Dictation** uses Apple's speech recognition. It runs on the Mac where Apple supports that. Otherwise, Apple processes the audio online.
-- **iCloud Drive** syncs your entries if you use it.
-- **Check for Updates** contacts GitHub, only when you choose it.
-- **Send Feedback** sends the message you write, plus your app and macOS versions. It never includes journal entries.
+You need a Mac with macOS 13 (Ventura) or later. Intel and Apple silicon both work.
 
-## Build it
+1. Download the `.dmg` file from the [latest release](https://github.com/andrewengland19/sonder/releases/latest).
+2. Open it and drag **Sonder** to **Applications**.
+3. Open Sonder. Your Mac will say it can't verify the app, because Sonder isn't registered with Apple. Close that message.
+4. Go to **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
 
-You need Xcode 26 or later.
+You only do steps 3 and 4 once. A short tour starts the first time the app opens.
 
-```bash
-./build.sh
-```
+## Using it
 
-The app appears in `dist/`. To try it without touching your real journal:
+Everything is in the **Sonder** menu at the top left of your screen:
 
-```bash
-open "dist/Evening Journal.app" --args -journalFolder /tmp/test-journal
-```
-
-Run the tests with `swift test`. Redraw the icon with `swift tools/icon.swift`.
-
-Copies you build yourself aren't notarized by Apple. If a Mac blocks one, open **System Settings > Privacy & Security** and choose **Open Anyway**.
-
-### Settings for private builds
-
-`build.sh` reads an optional `local.env`, which git ignores:
-
-```bash
-FEEDBACK_EMAIL="you@example.com"
-```
-
-With an address, **Send Feedback** opens an email. Without one, it opens this project's Issues page. Use `PUBLIC=1 ./build.sh` for anything you publish, so the address is left out.
-
-## How it's organized
-
-| Path | What it does |
+| To do this | Choose |
 | --- | --- |
-| `Sources/JournalCore` | Question list, rotation, reading and saving entries, dictation text, installing updates |
-| `Sources/EveningJournal` | The app itself |
-| `Resources/questions.md` | The questions a new journal starts with |
+| See the tour again | Walkthrough |
+| Change what you're asked | Edit Question List |
+| Pick a better reading voice, move your journal or turn off the lock | Settings |
+| Get the newest version | Check for Updates |
+| Send an idea or report a problem | Send Feedback |
+
+Your entries are ordinary text files, one per day, in `iCloud Drive/Journal`. If iCloud Drive is off, they're in `Documents/Journal`. They're yours to read, copy or move, with or without Sonder.
+
+## Your privacy
+
+There is no account, no advertising and no tracking. This is everything that can leave your Mac:
+
+- **Dictation** uses Apple's speech recognition. It runs on your Mac where Apple supports that. Otherwise, Apple processes the audio online.
+- **iCloud Drive** syncs your entries, if you use it.
+- **Check for Updates** contacts GitHub, only when you choose it.
+- **Send Feedback** sends the message you write, plus your app and macOS versions. It never includes your journal.
+
+Sonder asks for Touch ID or your Mac password when it opens. **This locks the app, not the files.** Anyone using your Mac account can still open your entries in Finder. To protect them if your Mac is lost, turn on FileVault in **System Settings > Privacy & Security**.
+
+## Suggestions and problems
+
+Ideas are welcome, and you don't need to write code. Use **Sonder > Send Feedback**, or [open an issue](https://github.com/andrewengland19/sonder/issues/new). Please don't paste private journal entries, because issues are public.
+
+Found a security problem? Please [report it privately](SECURITY.md) instead.
+
+## Work on the code
+
+Sonder is written in Swift and SwiftUI, with no outside packages. It's built and tested with Xcode 26.
+
+```bash
+git clone https://github.com/andrewengland19/sonder.git
+```
+
+```bash
+cd sonder && ./build.sh
+```
+
+The app appears in `dist/`. Try it on a throwaway journal, so your real one isn't touched:
+
+```bash
+open dist/Sonder.app --args -journalFolder /tmp/sonder-test
+```
+
+### Send a pull request
+
+1. For anything bigger than a small fix, open an issue first so we can agree on the idea.
+2. Fork the repository and make a branch.
+3. Read [AGENTS.md](AGENTS.md). It covers how the code is organized and the rules that protect people's journals. It's written for coding agents and people alike.
+4. Make your change. Add a test if you touch `Sources/JournalCore`.
+5. Run both checks. They need to pass:
+
+   ```bash
+   swift test
+   ```
+
+   ```bash
+   tools/check-private.sh
+   ```
+
+6. Open the pull request. Say what changed and how you tried it, with a screenshot if it's visible.
+
+New questions for the starting list are a good first contribution. They're in [`Resources/questions.md`](Resources/questions.md).
 
 ## License
 

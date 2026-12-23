@@ -21,7 +21,7 @@ final class Updater: ObservableObject {
             do {
                 let release = try JSONDecoder().decode(AppRelease.self, from: await Self.fetch(feed))
                 guard AppUpdate.isNewer(release.version, than: version) else {
-                    return tell("You're up to date", "Evening Journal \(version) is the latest version.")
+                    return tell("You're up to date", "Sonder \(version) is the latest version.")
                 }
                 guard ask(release) else { return }
                 try await install(release, from: feed)

@@ -58,7 +58,7 @@ public struct EntryStore: Sendable {
         guard let standard = QuestionBank(markdown: builtIn) else { throw CocoaError(.fileReadCorruptFile) }
         let file = folder.appendingPathComponent("questions.md")
         if !Self.exists(file) {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Self.makeFolder(folder)
             try builtIn.write(to: file, atomically: true, encoding: .utf8)
             return (standard, false)
         }
@@ -72,14 +72,22 @@ public struct EntryStore: Sendable {
     public func save(_ bank: QuestionBank) throws {
         let file = folder.appendingPathComponent("questions.md")
         let backup = folder.appendingPathComponent("questions-backup.md")
-        let fm = FileManager.default
-        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Self.makeFolder(folder)
         if Self.exists(file) {
             // Copy before removing the old backup, so there is always one good file.
             let previous = try Data(contentsOf: file)
             try previous.write(to: backup, options: .atomic)
         }
         try bank.markdown.write(to: file, atomically: true, encoding: .utf8)
+    }
+
+    /// New folders are closed to other accounts on the Mac. Existing ones are left as they are.
+    static func makeFolder(_ url: URL) throws {
+        if FileManager.default.fileExists(atPath: url.path) { return }
+        let parent = url.deletingLastPathComponent()
+        if parent.path != url.path { try makeFolder(parent) }
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
     }
 
     /// Before macOS 14, a file iCloud has offloaded is replaced by a hidden `.name.icloud` stand-in.
@@ -194,7 +202,7 @@ public final class EntryWriter {
         }
         let text = markdown(exchanges)
         if text == onDisk { return }
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try EntryStore.makeFolder(file.deletingLastPathComponent())
         try text.write(to: file, atomically: true, encoding: .utf8)
         lastSeen = text
     }

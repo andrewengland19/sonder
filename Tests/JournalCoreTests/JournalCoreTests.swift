@@ -73,6 +73,15 @@ final class JournalCoreTests: XCTestCase {
         XCTAssertTrue(w.file.path.hasSuffix("/\(w.day.prefix(4))/\(w.day).md"))
     }
 
+    func testNewFoldersArePrivate() throws {
+        let w = EntryWriter(store: store, date: date)
+        try w.save([exchange("Q", "a")])
+        for url in [folder!, w.file.deletingLastPathComponent()] {
+            let mode = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+            XCTAssertEqual(mode, 0o700)
+        }
+    }
+
     func testNothingSaidCreatesNoFile() throws {
         let w = EntryWriter(store: store, date: date)
         try w.save([exchange("Q", "  ")])

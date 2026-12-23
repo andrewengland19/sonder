@@ -37,7 +37,7 @@ final class Dictation: ObservableObject {
             // Stopped while the permission question was on screen.
             guard current == session, isListening else { return }
             guard allowed else {
-                return fail("Dictation needs permission. Turn on Evening Journal in System Settings > Privacy & Security, under both Microphone and Speech Recognition.")
+                return fail("Dictation needs permission. Turn on Sonder in System Settings > Privacy & Security, under both Microphone and Speech Recognition.")
             }
             listen()
         }

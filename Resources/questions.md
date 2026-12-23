@@ -1,7 +1,7 @@
 # Questions
 
 Each night the app asks one question from every section below.
-The easiest way to change this list is Evening Journal > Edit Question List.
+The easiest way to change this list is Sonder > Edit Question List.
 
 - `##` starts a section
 - `###` starts a question

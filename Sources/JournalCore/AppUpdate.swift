@@ -23,7 +23,7 @@ public enum UpdateProblem: LocalizedError, Equatable {
         case .wrongApp: return "The download isn't a copy of this app, so it wasn't installed."
         case .notNewer: return "The download isn't newer than this version, so it wasn't installed."
         case .needsNewerMac(let version): return "This update needs macOS \(version) or later."
-        case .cantReplace: return "Move Evening Journal to your Applications folder, open it from there, and try again."
+        case .cantReplace: return "Move Sonder to your Applications folder, open it from there, and try again."
         }
     }
 }

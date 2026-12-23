@@ -3,10 +3,19 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var interview: Interview
+    @ObservedObject var lock: AppLock
     @AppStorage("voice") private var chosen = ""
     @State private var voices = Voice.installed
 
     var body: some View {
+        if lock.isUnlocked {
+            settings
+        } else {
+            Text("Unlock Sonder first.").padding(40)
+        }
+    }
+
+    private var settings: some View {
         VStack(alignment: .leading, spacing: 26) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Reading voice").font(.headline)
@@ -40,6 +49,14 @@ struct SettingsView: View {
                     Button("Show in Finder") { interview.showFolder() }
                 }
                 Text("Entries already written stay in the old folder. Move them yourself if you want them together.")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Privacy").font(.headline)
+                Toggle("Ask for Touch ID or your Mac password to open Sonder",
+                       isOn: Binding(get: { lock.isRequired }, set: lock.setRequired))
+                Text("This locks the app, not the files. Anyone using your Mac account can still open your entries in Finder.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
