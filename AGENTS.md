@@ -31,7 +31,7 @@ open dist/Sonder.app --args -journalFolder /tmp/sonder-test -requireUnlock NO -w
 
 | File | Owns |
 | --- | --- |
-| `QuestionBank.swift` | Reading, writing and rotating questions |
+| `QuestionBank.swift` | Reading, writing and rotating questions, and tonight's mix of categories |
 | `Entry.swift` | An answer, a question with its follow-ups, and their Markdown |
 | `EntryStore.swift` | Files on disk: finding, reading and saving entries |
 | `Transcript.swift` | Joining dictated text together |
@@ -57,6 +57,8 @@ Don't weaken these. Each one has tests or a reason beside it in the code.
 3. **Restore only what can be put back exactly.** An entry edited by hand is kept whole.
 4. **The entry is the writer's own words.** Don't rewrite, summarize or score it.
 5. **The entries are the only history.** Rotation reads past headings. Don't add a database that can disagree with them.
+6. **Updating never changes `questions.md`.** An existing list is only read until the person clicks Save. Work out anything new in memory.
+7. **Don't reword a question in `Resources/questions.md`.** People's own copies are matched to it by wording. A reworded default turns up in their list as one they need to sort.
 
 ## Rules that protect their privacy
 

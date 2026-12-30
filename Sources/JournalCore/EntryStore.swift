@@ -52,31 +52,41 @@ public struct EntryStore: Sendable {
         return asked
     }
 
-    /// The user's own question file, created from the built-in one on first run.
-    /// `usedFallback` is true when their copy exists but holds no readable questions.
-    public func questionBank(builtIn: String) throws -> (bank: QuestionBank, usedFallback: Bool) {
+    /// The user's own question file, created from the built-in one on first run. An existing file is only
+    /// ever read here: updating the app must not change it.
+    public func questionBank(builtIn: String) throws -> LoadedQuestions {
         guard let standard = QuestionBank(markdown: builtIn) else { throw CocoaError(.fileReadCorruptFile) }
         let file = folder.appendingPathComponent("questions.md")
         if !Self.exists(file) {
             try Self.makeFolder(folder)
             try builtIn.write(to: file, atomically: true, encoding: .utf8)
-            return (standard, false)
+            return LoadedQuestions(bank: standard, source: builtIn, usedFallback: false)
         }
-        if let text = try? String(contentsOf: file, encoding: .utf8), let bank = QuestionBank(markdown: text) {
-            return (bank, false)
+        guard let text = try? String(contentsOf: file, encoding: .utf8) else {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: file)
+            return LoadedQuestions(bank: standard, source: nil, usedFallback: true)
         }
-        return (standard, true)
+        let bank = QuestionBank(markdown: text, standard: standard)
+        return LoadedQuestions(bank: bank ?? standard, source: text, usedFallback: bank == nil)
     }
 
-    /// Replaces the question file, keeping the previous one as `questions-backup.md`.
-    public func save(_ bank: QuestionBank) throws {
+    /// Replaces the question file, keeping the previous one as `questions-backup.md`. `source` is the text
+    /// the edits began from. If the file no longer matches it, nothing is written.
+    public func save(_ bank: QuestionBank, replacing source: String?) throws {
         let file = folder.appendingPathComponent("questions.md")
-        let backup = folder.appendingPathComponent("questions-backup.md")
         try Self.makeFolder(folder)
         if Self.exists(file) {
-            // Copy before removing the old backup, so there is always one good file.
+            guard let source, let onDisk = try? String(contentsOf: file, encoding: .utf8), onDisk == source else {
+                throw QuestionListProblem.changedOnDisk
+            }
             let previous = try Data(contentsOf: file)
-            try previous.write(to: backup, options: .atomic)
+            // The backup is replaced at every save, so the list from before categories gets its own copy.
+            let original = folder.appendingPathComponent("questions-before-categories.md")
+            if !source.contains("\n## Category:"), !Self.exists(original) {
+                try previous.write(to: original, options: .atomic)
+            }
+            // Copy before replacing, so there is always one good file.
+            try previous.write(to: folder.appendingPathComponent("questions-backup.md"), options: .atomic)
         }
         try bank.markdown.write(to: file, atomically: true, encoding: .utf8)
     }
@@ -94,6 +104,22 @@ public struct EntryStore: Sendable {
     static func exists(_ file: URL) -> Bool {
         let standIn = file.deletingLastPathComponent().appendingPathComponent(".\(file.lastPathComponent).icloud")
         return FileManager.default.fileExists(atPath: file.path) || FileManager.default.fileExists(atPath: standIn.path)
+    }
+}
+
+public struct LoadedQuestions: Sendable {
+    public let bank: QuestionBank
+    /// The file exactly as it was read, or nil when it exists but couldn't be read.
+    public let source: String?
+    /// True when the user's copy exists but holds no readable questions.
+    public let usedFallback: Bool
+}
+
+public enum QuestionListProblem: LocalizedError {
+    case changedOnDisk
+
+    public var errorDescription: String? {
+        "the list changed since you opened it. Click Cancel, then open it again."
     }
 }
 

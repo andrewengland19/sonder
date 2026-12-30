@@ -7,6 +7,6 @@ let package = Package(
     targets: [
         .target(name: "JournalCore"),
         .executableTarget(name: "Sonder", dependencies: ["JournalCore"]),
-        .testTarget(name: "JournalCoreTests", dependencies: ["JournalCore"]),
+        .testTarget(name: "JournalCoreTests", dependencies: ["JournalCore"], exclude: ["questions-1.0.md"]),
     ]
 )

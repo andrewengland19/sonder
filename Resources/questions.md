@@ -1,14 +1,14 @@
 # Questions
 
-Each night the app asks one question from every section below.
+Each night the app asks three questions, mixed from the categories below.
 The easiest way to change this list is Sonder > Edit Question List.
 
-- `##` starts a section
+- `## Category:` starts a category
 - `###` starts a question
 - `- [ ]` is a choice you can click
 - A plain `-` is a follow-up, asked after the question is answered
 
-## Everyday
+## Category: Everyday
 
 ### What was the best thing that happened today?
 - What made it good?
@@ -52,7 +52,7 @@ The easiest way to change this list is Sonder > Edit Question List.
 ### What did you notice today that you usually walk past?
 - What made you stop?
 
-## Quick pick
+## Category: Quick pick
 
 ### How did today feel overall?
 - [ ] Calm
@@ -214,21 +214,14 @@ The easiest way to change this list is Sonder > Edit Question List.
 - [ ] Nothing new
 - What was it?
 
-## Deeper
+## Category: Reflective
 
 ### Who has been on your mind lately?
 - What brought them to mind?
 - What would you say if they were sitting here?
 
-### What have you changed your mind about in the last few years?
-- What changed it?
-
 ### What is something small you're grateful for that you haven't mentioned to anyone?
 - Why does it matter to you?
-
-### What is a memory that came back to you recently?
-- What do you remember most clearly?
-- Who else was there?
 
 ### What are you putting off?
 - What is the honest reason?
@@ -237,29 +230,44 @@ The easiest way to change this list is Sonder > Edit Question List.
 ### What do you want to remember about this time in your life?
 - What do you think you'll have forgotten in ten years?
 
-### What advice would you give yourself at thirty?
-- Would you have listened?
-
 ### What are you good at that people rarely notice?
 - Where did you learn it?
-
-### What place do you miss?
-- What would you do first if you were there tomorrow?
 
 ### What have you learned recently?
 - How did you come across it?
 
-### What is a decision you're glad you made?
-- What nearly made you choose differently?
-
 ### What would a really good ordinary day look like?
 - How close was today?
 
-### What is something your parents did that you understand better now?
-- When did it start to make sense?
-
 ### What would you like to spend less time worrying about?
 - What would you do with the time?
+
+### What friendship are you most thankful for?
+- How did it start?
+
+### What have you stopped caring about, for the better?
+- What helped you let it go?
+
+### What do you do when you need to think?
+- When did you last do it?
+
+### Who do you want to spend more time with?
+- What would you do together?
+
+### What is something you'd like to be asked about more often?
+- So, what's the answer?
+
+## Category: Memories
+
+### What is a memory that came back to you recently?
+- What do you remember most clearly?
+- Who else was there?
+
+### What place do you miss?
+- What would you do first if you were there tomorrow?
+
+### What is something your parents did that you understand better now?
+- When did it start to make sense?
 
 ### What did you love doing as a kid?
 - When did you last do anything like it?
@@ -268,64 +276,65 @@ The easiest way to change this list is Sonder > Edit Question List.
 - How did they teach it?
 - Do they know?
 
-### What is the best trip you ever took?
-- What moment do you think of first?
-- Would you go back?
-
 ### What was your first job like?
 - What did it teach you?
 
 ### What is a compliment you still remember?
 - Why did that one stick?
 
-### What do you own that has a good story?
-- Who should have it one day?
-
-### What would you tell someone starting out in your line of work?
-- What do people get wrong about it?
-
-### What friendship are you most thankful for?
-- How did it start?
-
-### What is something hard that turned out to be worth it?
-- At what point did you know?
-
-### What do you hope your family remembers about you?
-- What do you do that shows it?
-
 ### What song takes you straight back somewhere?
 - Where does it take you?
 - Who is there with you?
 
-### What have you stopped caring about, for the better?
-- What helped you let it go?
+### What home have you liked living in most?
+- What could you see from the window?
 
-### What do you wish you had asked someone?
-- What do you think they would have said?
+## Category: Stories
+
+### What is a decision you're glad you made?
+- What nearly made you choose differently?
+
+### What is the best trip you ever took?
+- What moment do you think of first?
+- Would you go back?
+
+### What do you own that has a good story?
+- Who should have it one day?
+
+### What is something hard that turned out to be worth it?
+- At what point did you know?
 
 ### What is a tradition you want to keep going?
 - Where did it come from?
 
-### What would you try if you knew it would go fine?
-- What is the smallest version of it?
-
 ### What is the kindest thing someone has done for you?
 - Did you ever get to return it?
-
-### What home have you liked living in most?
-- What could you see from the window?
-
-### What did you think life would be like by now?
-- What turned out better than you pictured?
-
-### What do you do when you need to think?
-- When did you last do it?
 
 ### What is something you built or fixed that you're proud of?
 - What nearly went wrong?
 
-### Who do you want to spend more time with?
-- What would you do together?
+## Category: Big questions
+
+### What have you changed your mind about in the last few years?
+- What changed it?
+
+### What advice would you give yourself at thirty?
+- Would you have listened?
+
+### What would you tell someone starting out in your line of work?
+- What do people get wrong about it?
+
+### What do you hope your family remembers about you?
+- What do you do that shows it?
+
+### What do you wish you had asked someone?
+- What do you think they would have said?
+
+### What would you try if you knew it would go fine?
+- What is the smallest version of it?
+
+### What did you think life would be like by now?
+- What turned out better than you pictured?
 
 ### What book, film or show has stayed with you?
 - What about it stayed?
@@ -333,6 +342,3 @@ The easiest way to change this list is Sonder > Edit Question List.
 ### What rule do you try to live by?
 - Where did you get it?
 - When is it hardest to follow?
-
-### What is something you'd like to be asked about more often?
-- So, what's the answer?

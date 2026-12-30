@@ -30,6 +30,8 @@ final class Interview: ObservableObject {
     private var store: EntryStore
     private let builtIn: String
     private var bank: QuestionBank?
+    /// The question file as it was last read, so a save can tell whether it has changed since.
+    private var questionSource: String?
     private var writer: EntryWriter
     private var history: [String: String] = [:]
     private var shown: Set<String> = []
@@ -47,16 +49,16 @@ final class Interview: ObservableObject {
         if !UserDefaults.standard.bool(forKey: "walkthroughSeen") { startWalkthrough() }
     }
 
-    /// Opens today's entry: whatever is already answered, then questions for the sections that remain.
-    private func begin() {
+    /// Opens today's entry: whatever is already answered, then the questions that remain.
+    private func begin(keeping waiting: Set<String> = []) {
         date = Date()
         do {
             let loaded = try store.questionBank(builtIn: builtIn)
-            bank = loaded.bank
+            (bank, questionSource) = (loaded.bank, loaded.source)
             notice = loaded.usedFallback
                 ? "Your questions file couldn't be read, so tonight uses the built-in questions." : nil
         } catch {
-            bank = QuestionBank(markdown: builtIn)
+            (bank, questionSource) = (QuestionBank(markdown: builtIn), nil)
             notice = "The journal folder can't be opened: \(error.localizedDescription)"
         }
         writer = EntryWriter(store: store, date: date, bank: bank)
@@ -65,8 +67,8 @@ final class Interview: ObservableObject {
         (stage, viewing) = (.asking, nil)
         (questionIndex, promptIndex) = (0, 0)
 
-        let allAnswered = bank?.sections.allSatisfy { $0.questions.contains { history[$0.text] == writer.day } } ?? false
-        if allAnswered { stage = .finished } else { addQuestions() }
+        let allAnswered = bank?.isFinished(for: writer.day, history: history, others: otherQuestions) ?? false
+        if allAnswered { stage = .finished } else { addQuestions(keeping: waiting) }
         // Pick up at the last thing written.
         if let last = writer.restored.indices.last {
             questionIndex = last
@@ -76,8 +78,8 @@ final class Interview: ObservableObject {
         refreshPastEntries()
     }
 
-    private func addQuestions() {
-        let more = bank?.questions(for: writer.day, history: history) ?? []
+    private func addQuestions(keeping waiting: Set<String> = []) {
+        let more = bank?.questions(for: writer.day, history: history, others: otherQuestions, keeping: waiting) ?? []
         exchanges += more.filter { q in !exchanges.contains { $0.question.text == q.text } }.map { Exchange($0) }
     }
 
@@ -98,10 +100,38 @@ final class Interview: ObservableObject {
     var originalQuestions: QuestionBank { QuestionBank(markdown: builtIn)! }
     var currentQuestions: QuestionBank { bank ?? originalQuestions }
 
+    /// How many of a night's questions aren't about today.
+    private(set) var otherQuestions: Int {
+        get {
+            let chosen = UserDefaults.standard.string(forKey: "otherQuestions").flatMap(Int.init) ?? 1
+            return min(max(chosen, 0), QuestionBank.perNight)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: "otherQuestions") }
+    }
+
     func open(_ sheet: Sheet) {
         endWalkthrough()
+        if sheet == .questions { notice = nil }
         leavePrompt()
+        if sheet == .questions, !reloadQuestions() { return }
         self.sheet = sheet
+    }
+
+    /// The editor must start from the list on disk. Starting from the built-in one because the file
+    /// hasn't come back from iCloud would put the person's own questions at risk when they save.
+    private func reloadQuestions() -> Bool {
+        do {
+            let loaded = try store.questionBank(builtIn: builtIn)
+            guard loaded.source != nil else {
+                notice = "Your question list can't be read yet. If it's in iCloud, it has been asked for, so try again in a minute."
+                return false
+            }
+            (bank, questionSource) = (loaded.bank, loaded.source)
+            return true
+        } catch {
+            notice = "The journal folder can't be opened: \(error.localizedDescription)"
+            return false
+        }
     }
 
     /// The tour points at a question's controls, so it starts from tonight's questions if there are any.
@@ -117,19 +147,13 @@ final class Interview: ObservableObject {
         UserDefaults.standard.set(true, forKey: "walkthroughSeen")
     }
 
-    /// Written answers stay as they are. Unanswered questions that are still on the list stay too.
-    func saveQuestions(_ edited: QuestionBank) throws {
+    /// Written answers stay as they are. Unanswered questions stay too, if they are still on the list
+    /// and fit the number chosen.
+    func saveQuestions(_ edited: QuestionBank, others: Int) throws {
         leavePrompt()
-        try store.save(edited)
-        let waiting = Set(exchanges.filter(\.isEmpty).map(\.question.text))
-        begin()
-        exchanges = exchanges.map { exchange in
-            guard exchange.isEmpty,
-                  let section = bank?.sections.first(where: { $0.questions.contains(exchange.question) }),
-                  let kept = section.questions.first(where: { waiting.contains($0.text) }) else { return exchange }
-            return Exchange(kept)
-        }
-        shown = Set(exchanges.map(\.question.text))
+        try store.save(edited, replacing: questionSource)
+        otherQuestions = others
+        begin(keeping: Set(exchanges.filter(\.isEmpty).map(\.question.text)))
     }
 
     func use(folder: URL) {

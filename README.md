@@ -4,7 +4,7 @@
 
 A small Mac app that interviews you each evening and saves your answers as a journal entry.
 
-It asks three questions a night, with a short follow-up or two. Answer by clicking, typing or talking. Questions rotate, so one doesn't come back until the rest of its group has been used.
+It asks three questions a night, with a short follow-up or two. Answer by clicking, typing or talking. Two questions are about today. The third is something else: a reflection, a memory, a story or a big question. You can change that balance. Questions rotate, so you won't see the same few every week.
 
 *Sonder* is the realization that everyone you pass is living a life as full as your own.
 
@@ -28,10 +28,12 @@ Everything is in the **Sonder** menu at the top left of your screen:
 | To do this | Choose |
 | --- | --- |
 | See the tour again | Walkthrough |
-| Change what you're asked | Edit Question List |
+| Change what you're asked, or how many questions aren't about today | Edit Question List |
 | Pick a better reading voice, move your journal or turn off the lock | Settings |
 | Get the newest version | Check for Updates |
 | Send an idea or report a problem | Send Feedback |
+
+Every question has a category: Everyday, Quick pick, Reflective, Memories, Stories or Big questions. If you added questions before version 1.1, they're at the top of the question list under **Needs a category**. They're still asked, in place of an everyday question, until you choose one.
 
 Your entries are ordinary text files, one per day, in `iCloud Drive/Journal`. If iCloud Drive is off, they're in `Documents/Journal`. They're yours to read, copy or move, with or without Sonder.
 

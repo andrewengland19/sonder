@@ -12,7 +12,7 @@ struct SonderApp: App {
             Group {
                 if lock.isUnlocked { InterviewView(interview: interview) } else { LockView(lock: lock) }
             }
-            .frame(minWidth: 620, minHeight: 560)
+            .frame(minWidth: 620, minHeight: 580)
             .onAppear { delegate.interview = interview }
         }
         .defaultSize(width: 760, height: 660)

@@ -9,6 +9,11 @@ final class JournalCoreTests: XCTestCase {
     let builtIn = try! String(contentsOf: URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().appendingPathComponent("../../Resources/questions.md").standardized, encoding: .utf8)
 
+    /// The starting list as version 1.0 wrote it, in its three groups.
+    let list10 = try! String(contentsOf: URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().appendingPathComponent("questions-1.0.md"), encoding: .utf8)
+    var questionFile: URL { folder.appendingPathComponent("questions.md") }
+
     override func setUp() {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     }
@@ -23,43 +28,236 @@ final class JournalCoreTests: XCTestCase {
 
     func testBuiltInQuestions() throws {
         let bank = try XCTUnwrap(QuestionBank(markdown: builtIn))
-        XCTAssertEqual(bank.sections.map(\.name), ["Everyday", "Quick pick", "Deeper"])
+        XCTAssertEqual(bank.sections.map(\.category), QuestionCategory.allCases)
         XCTAssertTrue(bank.sections[1].questions.allSatisfy { $0.choices.count >= 2 })
         let all = bank.sections.flatMap(\.questions)
         XCTAssertTrue(all.allSatisfy { !$0.followUps.isEmpty })
         XCTAssertEqual(Set(all.map(\.text)).count, all.count)
     }
 
-    func testSixtyNightsNeverRepeatUntilSectionIsUsedUp() throws {
-        let bank = try XCTUnwrap(QuestionBank(markdown: builtIn))
-        var seen: [[String]] = bank.sections.map { _ in [] }
-        for night in 0..<60 {
+    // MARK: Tonight's mix
+
+    /// Answers every question for `nights` nights and returns what was asked.
+    func ask(_ bank: QuestionBank, nights: Int, others: Int) throws -> [[Question]] {
+        try (0..<nights).map { night in
             let when = Calendar.current.date(byAdding: .day, value: night, to: date)!
-            let asked = bank.questions(for: EntryStore.day(when), history: store.history())
-            XCTAssertEqual(asked.count, 3)
+            let day = EntryStore.day(when)
+            let asked = bank.questions(for: day, history: store.history(), others: others)
             try EntryWriter(store: store, date: when).save(asked.map { exchange($0.text, "x") })
-            for (i, q) in asked.enumerated() { seen[i].append(q.text) }
+            XCTAssertTrue(bank.isFinished(for: day, history: store.history(), others: others))
+            return asked
         }
-        for (i, section) in bank.sections.enumerated() {
-            let n = section.questions.count
-            for start in stride(from: 0, to: 60 - n, by: n) {
-                XCTAssertEqual(Set(seen[i][start..<start + n]).count, n)
+    }
+    func texts(_ bank: QuestionBank, _ matches: (QuestionCategory?) -> Bool) -> Set<String> {
+        Set(bank.sections.filter { matches($0.category) }.flatMap(\.questions).map(\.text))
+    }
+
+    func testSixtyNightsHaveTheChosenMixAndDontRepeatEarly() throws {
+        let bank = try XCTUnwrap(QuestionBank(markdown: builtIn))
+        let other = texts(bank) { !$0!.isAboutToday }
+        for others in 0...3 {
+            let nights = try ask(bank, nights: 60, others: others)
+            for night in nights {
+                XCTAssertEqual(Set(night.map(\.text)).count, 3)
+                XCTAssertEqual(night.filter { other.contains($0.text) }.count, others)
+            }
+            let asked = nights.flatMap { $0 }.map(\.text).filter(other.contains)
+            if others == 1 { XCTAssertEqual(Set(asked.prefix(other.count)), other) }
+            tearDown()
+        }
+    }
+
+    func testUsualNightIsOneEverydayOneQuickPickAndOneOther() throws {
+        let bank = try XCTUnwrap(QuestionBank(markdown: builtIn))
+        let nights = try ask(bank, nights: 60, others: 1)
+        for (slot, category) in [QuestionCategory.everyday, .quickPick].enumerated() {
+            let all = texts(bank) { $0 == category }
+            let asked = nights.map { $0[slot].text }
+            for start in stride(from: 0, through: 60 - all.count, by: all.count) {
+                XCTAssertEqual(Set(asked[start..<start + all.count]), all)
             }
         }
     }
 
-    func testInterruptedEveningAsksOnlyRemainingSections() throws {
-        let bank = try XCTUnwrap(QuestionBank(markdown: builtIn))
-        let day = EntryStore.day(date)
-        let first = bank.sections[0].questions[0].text
-        XCTAssertEqual(bank.questions(for: day, history: [first: day]).count, 2)
+    func testUnsortedQuestionsAreAskedInPlaceOfEverydayOnes() throws {
+        let bank = try XCTUnwrap(QuestionBank(markdown: builtIn + "\n## Mine\n### My own one?\n### My own two?\n"))
+        let mine = texts(bank) { $0 == nil }
+        let other = texts(bank) { $0.map { !$0.isAboutToday } ?? false }
+        let nights = try ask(bank, nights: 14, others: 1)
+        XCTAssertTrue(mine.isSubset(of: nights.flatMap { $0 }.map(\.text)))
+        for night in nights {
+            XCTAssertEqual(night.count, 3)
+            XCTAssertEqual(night.filter { other.contains($0.text) }.count, 1)
+        }
     }
 
-    func testAlternativeStaysInSectionAndRunsOut() throws {
-        let bank = try XCTUnwrap(QuestionBank(markdown: "## A\n### one\n### two\n## B\n### three"))
-        let one = bank.sections[0].questions[0]
-        XCTAssertEqual(bank.alternative(to: one, avoiding: ["one"], history: [:])?.text, "two")
-        XCTAssertNil(bank.alternative(to: one, avoiding: ["one", "two"], history: [:]))
+    func testShortListsFillInFromWhatThereIs() throws {
+        func count(_ markdown: String, _ others: Int) throws -> Int {
+            try XCTUnwrap(QuestionBank(markdown: markdown)).questions(for: "2026-12-29", history: [:], others: others).count
+        }
+        let today = "## Category: Everyday\n### a\n### b\n### c\n### d\n"
+        let memories = "## Category: Memories\n### e\n### f\n### g\n### h\n"
+        for others in 0...3 {
+            XCTAssertEqual(try count(today, others), 3)
+            XCTAssertEqual(try count(memories, others), 3)
+            XCTAssertEqual(try count("## Category: Stories\n### only", others), 1)
+            XCTAssertEqual(try count("## Category: Everyday\n### a\n## Category: Stories\n### b", others), 2)
+        }
+        let repeated = try XCTUnwrap(QuestionBank(markdown: today + "## Mine\n### a\n"))
+        XCTAssertFalse(repeated.isFinished(for: "2026-12-29", history: ["a": "2026-12-29", "b": "2026-12-29"], others: 0))
+    }
+
+    func testInterruptedEveningAsksOnlyWhatRemains() throws {
+        let bank = try XCTUnwrap(QuestionBank(markdown: builtIn))
+        let day = EntryStore.day(date)
+        let first = bank.questions(for: day, history: [:], others: 1)
+        for answered in first {
+            let rest = bank.questions(for: day, history: [answered.text: day], others: 1)
+            XCTAssertEqual(rest.count, 2)
+            let categories = Set((rest + [answered]).map { q in bank.sections.first { $0.questions.contains(q) }!.category! })
+            XCTAssertTrue(categories.isSuperset(of: [.everyday, .quickPick]))
+            XCTAssertEqual(categories.count, 3)
+        }
+        let all = Dictionary(uniqueKeysWithValues: first.map { ($0.text, day) })
+        XCTAssertTrue(bank.isFinished(for: day, history: all, others: 1))
+        let more = bank.questions(for: day, history: all, others: 1)
+        XCTAssertEqual(more.count, 3)
+        XCTAssertTrue(Set(more.map(\.text)).isDisjoint(with: all.keys))
+    }
+
+    func testChangingTheNumberPartwayNeverAsksMoreThanThree() throws {
+        let bank = try XCTUnwrap(QuestionBank(markdown: builtIn))
+        let day = EntryStore.day(date)
+        let memory = try XCTUnwrap(texts(bank) { $0 == .memories }.first)
+        let everyday = try XCTUnwrap(texts(bank) { $0 == .everyday }.first)
+        for others in 0...3 {
+            XCTAssertEqual(bank.questions(for: day, history: [memory: day], others: others).count, 2)
+            XCTAssertEqual(bank.questions(for: day, history: [memory: day, everyday: day], others: others).count, 1)
+        }
+    }
+
+    func testEditingTheListKeepsQuestionsOnScreen() throws {
+        let bank = try XCTUnwrap(QuestionBank(markdown: builtIn))
+        for _ in 0..<20 {
+            let waiting = Set(bank.questions(for: "2026-12-29", history: [:], others: 1).map(\.text))
+            let again = bank.questions(for: "2026-12-29", history: [:], others: 1, keeping: waiting)
+            XCTAssertEqual(Set(again.map(\.text)), waiting)
+            let more = bank.questions(for: "2026-12-29", history: [:], others: 2, keeping: waiting)
+            XCTAssertEqual(waiting.intersection(more.map(\.text)).count, 2)
+        }
+    }
+
+    func testSwappingKeepsTheMixAndRunsOut() throws {
+        let bank = try XCTUnwrap(QuestionBank(markdown: """
+            ## Category: Everyday
+            ### one
+            ### two
+            ## Category: Quick pick
+            ### three
+            ## Category: Memories
+            ### four
+            ## Category: Stories
+            ### five
+            ## Mine
+            ### six
+            """))
+        func swaps(_ text: String) -> Set<String> {
+            var shown: Set = [text]
+            let question = bank.sections.flatMap(\.questions).first { $0.text == text }!
+            while let next = bank.alternative(to: question, avoiding: shown, history: [:]) { shown.insert(next.text) }
+            return shown.subtracting([text])
+        }
+        XCTAssertEqual(swaps("one"), ["two", "six"])
+        XCTAssertEqual(swaps("six"), ["one", "two"])
+        XCTAssertEqual(swaps("three"), [])
+        XCTAssertEqual(swaps("four"), ["five"])
+    }
+
+    // MARK: Lists from before categories
+
+    /// A 1.0 list with a question of the user's own in each group, and one default question they adjusted.
+    var personalList10: String {
+        list10
+            .replacingOccurrences(of: "## Everyday\n", with: "## Everyday\n\n### Did the dog behave?\n- What did he do?\n")
+            .replacingOccurrences(of: "## Quick pick\n", with: "## Quick pick\n\n### Coffee or tea?\n- [ ] Coffee\n- [ ] Tea\n")
+            .replacingOccurrences(of: "## Deeper\n", with: "## Deeper\n\n### Who sat next to you in third grade?\n")
+            .replacingOccurrences(of: "- What did it teach you?", with: "- Who was the boss?")
+            + "\n## By hand\n\n### What is in the garden?\n"
+    }
+
+    func testDefaultQuestionsFrom10AreSortedAndOwnQuestionsAreNot() throws {
+        let standard = try XCTUnwrap(QuestionBank(markdown: builtIn))
+        XCTAssertEqual(QuestionBank(markdown: list10, standard: standard)?.sections.map { Set($0.questions.map(\.text)) },
+                       standard.sections.map { Set($0.questions.map(\.text)) })
+        let mine = try XCTUnwrap(QuestionBank(markdown: personalList10, standard: standard))
+        XCTAssertEqual(mine.sections.last?.category, nil)
+        XCTAssertEqual(mine.sections.last?.questions, [
+            Question(text: "Did the dog behave?", followUps: ["What did he do?"]),
+            Question(text: "Coffee or tea?", choices: ["Coffee", "Tea"]),
+            Question(text: "Who sat next to you in third grade?"),
+            Question(text: "What is in the garden?"),
+        ])
+        let memories = try XCTUnwrap(mine.sections.first { $0.category == .memories })
+        XCTAssertTrue(memories.questions.contains(Question(text: "What was your first job like?", followUps: ["Who was the boss?"])))
+    }
+
+    func testOpeningA10ListNeverChangesIt() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let bytes = Data(personalList10.utf8)
+        try bytes.write(to: questionFile)
+        for _ in 0..<2 { XCTAssertFalse(try store.questionBank(builtIn: builtIn).usedFallback) }
+        XCTAssertEqual(try Data(contentsOf: questionFile), bytes)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["questions.md"])
+    }
+
+    func testSavingA10ListKeepsEveryQuestionAndTheOriginalFile() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try personalList10.write(to: questionFile, atomically: true, encoding: .utf8)
+        func all(_ bank: QuestionBank) -> [Question] { bank.sections.flatMap(\.questions).sorted { $0.text < $1.text } }
+        let loaded = try store.questionBank(builtIn: builtIn)
+        XCTAssertEqual(all(loaded.bank), all(try XCTUnwrap(QuestionBank(markdown: personalList10))))
+
+        // Sort one question and move a default one. Both choices must last, and the rest still need sorting.
+        var sections = loaded.bank.sections
+        let dog = sections[sections.count - 1].questions.removeFirst()
+        sections[0].questions.append(dog)
+        let moved = sections[0].questions.removeFirst()
+        sections[2].questions.append(moved)
+        try store.save(try XCTUnwrap(QuestionBank(sections: sections)), replacing: loaded.source)
+
+        let again = try store.questionBank(builtIn: builtIn)
+        XCTAssertEqual(all(again.bank), all(loaded.bank))
+        XCTAssertTrue(again.bank.sections[0].questions.contains(dog))
+        XCTAssertTrue(again.bank.sections[2].questions.contains(moved))
+        XCTAssertEqual(again.bank.sections.last?.questions.count, 3)
+
+        try store.save(again.bank, replacing: again.source)
+        let original = folder.appendingPathComponent("questions-before-categories.md")
+        XCTAssertEqual(try read(original), personalList10)
+        XCTAssertEqual(try read(folder.appendingPathComponent("questions-backup.md")), again.source)
+    }
+
+    func testQuestionListChangedElsewhereIsNotReplaced() throws {
+        let loaded = try store.questionBank(builtIn: builtIn)
+        try list10.write(to: questionFile, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try store.save(loaded.bank, replacing: loaded.source))
+        XCTAssertEqual(try read(questionFile), list10)
+
+        // Not readable, so what's in it is unknown.
+        let bytes = Data([0xFF, 0xFE, 0xFF, 0x00, 0xD8])
+        try bytes.write(to: questionFile)
+        let unreadable = try store.questionBank(builtIn: builtIn)
+        XCTAssertNil(unreadable.source)
+        XCTAssertThrowsError(try store.save(unreadable.bank, replacing: unreadable.source))
+        XCTAssertEqual(try Data(contentsOf: questionFile), bytes)
+
+        // Offloaded by iCloud.
+        try FileManager.default.removeItem(at: questionFile)
+        try Data().write(to: folder.appendingPathComponent(".questions.md.icloud"))
+        let offloaded = try store.questionBank(builtIn: builtIn)
+        XCTAssertNil(offloaded.source)
+        XCTAssertThrowsError(try store.save(offloaded.bank, replacing: offloaded.source))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: questionFile.path))
     }
 
     func testMarkdownFormat() throws {
@@ -133,11 +331,12 @@ final class JournalCoreTests: XCTestCase {
         XCTAssertFalse(try store.questionBank(builtIn: builtIn).usedFallback)
         let file = folder.appendingPathComponent("questions.md")
         try "## Mine\n### Only this?".write(to: file, atomically: true, encoding: .utf8)
-        XCTAssertEqual(try store.questionBank(builtIn: builtIn).bank.sections.map(\.name), ["Mine"])
+        XCTAssertEqual(try store.questionBank(builtIn: builtIn).bank.sections,
+                       [QuestionSection(category: nil, questions: [Question(text: "Only this?")])])
         try "oops".write(to: file, atomically: true, encoding: .utf8)
         let result = try store.questionBank(builtIn: builtIn)
         XCTAssertTrue(result.usedFallback)
-        XCTAssertEqual(result.bank.sections.count, 3)
+        XCTAssertEqual(result.bank, QuestionBank(markdown: builtIn))
         XCTAssertEqual(try read(file), "oops")
     }
 
@@ -239,14 +438,14 @@ final class JournalCoreTests: XCTestCase {
 
     func testListCannotBeEmptied() {
         XCTAssertNil(QuestionBank(sections: []))
-        XCTAssertNil(QuestionBank(sections: [QuestionSection(name: "A", questions: [Question(text: " ")])]))
+        XCTAssertNil(QuestionBank(sections: [QuestionSection(category: .everyday, questions: [Question(text: " ")])]))
     }
 
     func testSavingQuestionsKeepsABackup() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try "my notes".write(to: folder.appendingPathComponent("questions.md"), atomically: true, encoding: .utf8)
-        let bank = try XCTUnwrap(QuestionBank(sections: [QuestionSection(name: "A", questions: [Question(text: "One?")])]))
-        try store.save(bank)
+        let bank = try XCTUnwrap(QuestionBank(sections: [QuestionSection(category: .everyday, questions: [Question(text: "One?")])]))
+        try store.save(bank, replacing: "my notes")
         XCTAssertEqual(try read(folder.appendingPathComponent("questions-backup.md")), "my notes")
         XCTAssertEqual(try store.questionBank(builtIn: builtIn).bank, bank)
         XCTAssertTrue(store.entries().isEmpty)
